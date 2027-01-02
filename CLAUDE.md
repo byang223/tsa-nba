@@ -13,7 +13,7 @@ step, no dependencies.
 | `standings.json` | Bot-written. `{ asOf, updated, teams: {ABBR: [W, L]}, decided: {ABBR: "YYYY-MM-DD"} }`. Don't hand-edit except to reset. |
 | `scripts/update-standings.mjs` | Node 18+ script, no deps. Fetches ESPN standings and rewrites `standings.json`. |
 | `.github/workflows/update-standings.yml` | `workflow_dispatch` only (no GitHub cron). Triggered on a schedule by cron-job.org through the GitHub API, or by hand. Runs the script and commits if anything changed. One run at a time (`concurrency: standings`). |
-| `lines.json` | Bot-written once a day: current sportsbook win totals. `{ checked, changed, source, model, teams: {ABBR: {line, books}} }`. `line` is the median across books. |
+| `lines.json` | Bot-written once a day: current sportsbook win totals. `{ checked, changed, games, source, model, kept: [ABBR], teams: {ABBR: {line, books, kept?}} }`. `line` is the median across books. |
 | `scripts/update-lines.mjs` | Node 18+ script, no deps. Has an AI model read the odds page through OpenRouter and rewrites `lines.json`. |
 | `.github/workflows/update-projections.yml` | Daily GitHub cron (15:23 UTC) plus `workflow_dispatch`. Runs the lines script and commits. Needs the repo secret `OPENROUTER_NBA_OVER_UNDER` (passed to the script as `OPENROUTER_API_KEY`). |
 
@@ -85,16 +85,24 @@ step, no dependencies.
   The Projections tab is a **placeholder**; nothing on the site reads `lines.json` yet. The
   simulation (expected points, bottom-three odds) is planned as a later step in the daily workflow.
 - `lines.json` holds *current* market lines. The league's fixed draft lines stay in `league.json`.
-- The script tries DeepSeek (pinned to two hosts), then Mistral if that fails or its reply fails a
-  check. Each run costs about 1 to 3 cents.
-- Checks that reject a reply: any team missing or with fewer than 2 books, a line that's impossible
-  given the team's record, lines not summing to about 1,230, or lines that look like the preseason
-  list further down the same page. A single book 3+ wins from every other is dropped.
-  If every model fails, the run exits nonzero and the last good `lines.json` stays.
-- The page shows no date, so `changed` records when any median last moved; 4+ days logs a warning.
-- Late in the season books may pull lines for settled teams, which would trip the 30-team check.
+- The script tries DeepSeek (pinned to two hosts) and stops if every team refreshes. Otherwise it also
+  tries Mistral and uses whichever reply refreshed more teams. Each model call costs about 1 to 3 cents.
+- The prompt only tells the model what to read (that table only, exact numbers, null rather than a
+  guess). Judging the numbers happens in the script, and the model is never shown the previous lines,
+  so it can't just repeat them.
+- **Per-team checks.** A team keeps its last good line if it's missing, has fewer than 2 usable books,
+  its books disagree by 3+ wins, the line is impossible for its record, or it moved more than 3 wins
+  since the last read (the limit grows by 1 a day, so a real jump gets through). Kept teams are listed
+  in `kept`, carry the date their line was read (`teams[t].kept`), and log a warning. A single book
+  3+ wins from every other book is dropped first.
+- **Whole-reply checks.** A reply is rejected if more than 5 teams would be kept, lines sum outside
+  1,215 to 1,245 (outside 1,225 to 1,235 just warns), or they look like the preseason list further
+  down the same page. If no reply passes, the run exits nonzero and the last good `lines.json` stays.
+- **Stale page.** The page shows no date, so `changed` and `games` record the date and league games
+  played when any median last moved. If 30+ games pass with no movement, the run fails.
+- Late in the season books may pull lines for settled teams, which would trip the 5-kept-teams limit.
 - VegasInsider's terms prohibit scraping and republishing. Bryan knows and chose to go ahead.
-- Offline test: `LINES_FIXTURE=reply.txt node scripts/update-lines.mjs`, with a saved model reply.
+- Offline test: `LINES_FIXTURE=a.txt,b.txt node scripts/update-lines.mjs`, with saved model replies in the order tried.
 
 ## Common tasks
 
