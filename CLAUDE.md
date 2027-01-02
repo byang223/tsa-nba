@@ -15,7 +15,7 @@ step, no dependencies.
 | `.github/workflows/update-standings.yml` | `workflow_dispatch` only (no GitHub cron). Triggered on a schedule by cron-job.org through the GitHub API, or by hand. Runs the script and commits if anything changed. One run at a time (`concurrency: standings`). |
 | `lines.json` | Bot-written once a day: current sportsbook win totals. `{ checked, changed, source, model, teams: {ABBR: {line, books}} }`. `line` is the median across books. |
 | `scripts/update-lines.mjs` | Node 18+ script, no deps. Has an AI model read the odds page through OpenRouter and rewrites `lines.json`. |
-| `.github/workflows/update-projections.yml` | Daily GitHub cron (15:23 UTC) plus `workflow_dispatch`. Runs the lines script and commits. Needs the repo secret `OPENROUTER_API_KEY`. |
+| `.github/workflows/update-projections.yml` | Daily GitHub cron (15:23 UTC) plus `workflow_dispatch`. Runs the lines script and commits. Needs the repo secret `OPENROUTER_NBA_OVER_UNDER` (passed to the script as `OPENROUTER_API_KEY`). |
 
 ## League rules (as the code implements them)
 

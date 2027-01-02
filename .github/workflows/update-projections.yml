@@ -2,7 +2,7 @@ name: Update projections
 # Once a day: reads current sportsbook win totals into lines.json. Each run costs a couple of cents
 # (OpenRouter), so it stays separate from the frequent standings job. The projection simulation
 # will become a later step here.
-# Needs the repo secret OPENROUTER_API_KEY.
+# Needs the repo secret OPENROUTER_NBA_OVER_UNDER.
 on:
   schedule:
     - cron: "23 15 * * *"   # 15:23 UTC = 10:23am EST / 11:23am EDT; GitHub may start it late
@@ -25,7 +25,7 @@ jobs:
           node-version: 20
       - run: node scripts/update-lines.mjs
         env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_NBA_OVER_UNDER }}
       - name: Commit if changed
         run: |
           git config user.name "standings-bot"

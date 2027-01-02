@@ -93,7 +93,7 @@ if (process.env.LINES_FIXTURE) {
   model = "fixture";
 } else {
   if (!process.env.OPENROUTER_API_KEY)
-    throw new Error("OPENROUTER_API_KEY is not set (GitHub: Settings > Secrets and variables > Actions)");
+    throw new Error("OPENROUTER_API_KEY is not set (on GitHub it comes from the OPENROUTER_NBA_OVER_UNDER secret)");
   for (const m of MODELS) {
     try {
       teams = check(await ask(m));
