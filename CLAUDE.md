@@ -13,6 +13,9 @@ step, no dependencies.
 | `standings.json` | Bot-written. `{ asOf, updated, teams: {ABBR: [W, L]}, decided: {ABBR: "YYYY-MM-DD"} }`. Don't hand-edit except to reset. |
 | `scripts/update-standings.mjs` | Node 18+ script, no deps. Fetches ESPN standings and rewrites `standings.json`. |
 | `.github/workflows/update-standings.yml` | `workflow_dispatch` only (no GitHub cron). Triggered on a schedule by cron-job.org through the GitHub API, or by hand. Runs the script and commits if anything changed. One run at a time (`concurrency: standings`). |
+| `lines.json` | Bot-written once a day: current sportsbook win totals. `{ checked, changed, source, model, teams: {ABBR: {line, books}} }`. `line` is the median across books. |
+| `scripts/update-lines.mjs` | Node 18+ script, no deps. Has an AI model read the odds page through OpenRouter and rewrites `lines.json`. |
+| `.github/workflows/update-projections.yml` | Daily GitHub cron (15:23 UTC) plus `workflow_dispatch`. Runs the lines script and commits. Needs the repo secret `OPENROUTER_API_KEY`. |
 
 ## League rules (as the code implements them)
 
@@ -76,6 +79,23 @@ step, no dependencies.
 - Offline test: `ESPN_FIXTURE=fixture.json node scripts/update-standings.mjs` (run from repo root;
   the script reads/writes relative paths).
 
+## Projections tab and sportsbook lines
+
+- `index.html` has two tabs, switched by URL hash: the original page (default) and `#projections`.
+  The Projections tab is a **placeholder**; nothing on the site reads `lines.json` yet. The
+  simulation (expected points, bottom-three odds) is planned as a later step in the daily workflow.
+- `lines.json` holds *current* market lines. The league's fixed draft lines stay in `league.json`.
+- The script tries DeepSeek (pinned to two hosts), then Mistral if that fails or its reply fails a
+  check. Each run costs about 1 to 3 cents.
+- Checks that reject a reply: any team missing or with fewer than 2 books, a line that's impossible
+  given the team's record, lines not summing to about 1,230, or lines that look like the preseason
+  list further down the same page. A single book 3+ wins from every other is dropped.
+  If every model fails, the run exits nonzero and the last good `lines.json` stays.
+- The page shows no date, so `changed` records when any median last moved; 4+ days logs a warning.
+- Late in the season books may pull lines for settled teams, which would trip the 30-team check.
+- VegasInsider's terms prohibit scraping and republishing. Bryan knows and chose to go ahead.
+- Offline test: `LINES_FIXTURE=reply.txt node scripts/update-lines.mjs`, with a saved model reply.
+
 ## Common tasks
 
 - **Fix a pick or line typo:** edit `league.json` (and the embedded copy in `index.html`).
@@ -95,5 +115,5 @@ step, no dependencies.
 - Keep it dependency-free and single-file. No framework, bundler, or `package.json`.
 - `index.html` JS is deliberately terse/minified-style. Match the existing style for small edits.
 - Theming uses CSS variables on `:root` with light/dark via `prefers-color-scheme` and `data-theme`.
-- The bot commits only `standings.json` as `standings-bot`. Pull before pushing, because the Action
+- The bot commits only `standings.json` and `lines.json`, as `standings-bot`. Pull before pushing, because the Action
   commits to `main` every few hours.

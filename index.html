@@ -26,10 +26,16 @@ tr.bot td{background:color-mix(in srgb,var(--bad) 10%,transparent)}
 .ok{color:var(--ok)}.bad{color:var(--bad)}
 .o{color:var(--ok);font-weight:600}.u{color:var(--bad);font-weight:600}
 input[type=range]{width:min(360px,100%);vertical-align:middle}
+.tabs{display:flex;gap:4px;margin-top:14px;border-bottom:1px solid var(--bd)}
+.tabs a{padding:8px 12px;margin-bottom:-1px;color:var(--mut);text-decoration:none;border-bottom:2px solid transparent}
+.tabs a[aria-current]{color:var(--tx);font-weight:600;border-color:var(--ac)}
 .mh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
 </style></head><body><main>
 <h1>🏀 NBA Over/Under Challenge</h1>
 <div class="mut" id="st"></div>
+<nav class="tabs"><a href="#standings">Standings</a><a href="#projections">Projections</a></nav>
+
+<div id="v-standings">
 <div class="card" id="demo" style="margin-top:10px;display:none"><label class="mut">Demo season preview — games played: <b id="gv">0</b></label><br>
 <input type="range" id="sl" min="0" max="82" value="0"> <span class="mut">(0 = live data)</span></div>
 
@@ -39,6 +45,12 @@ input[type=range]{width:min(360px,100%);vertical-align:middle}
 
 <h2>Bonus races</h2><div class="grid" id="bn"></div>
 <h2>Portfolios</h2><div class="grid m" id="pf"></div>
+</div>
+
+<div id="v-projections" hidden>
+<h2>Projections</h2>
+<div class="card">Coming soon: expected points and bottom-three odds for each manager, based on current sportsbook win totals.</div>
+</div>
 </main>
 <script>
 let T={OKC:["Thunder",61.5],SAS:["Spurs",60.5],NYK:["Knicks",52.5],BOS:["Celtics",50.5],PHI:["76ers",50.5],CLE:["Cavaliers",48.5],DET:["Pistons",48.5],DEN:["Nuggets",48.5],MIN:["Timberwolves",47.5],HOU:["Rockets",47.5],TOR:["Raptors",46.5],MIA:["Heat",45.5],LAL:["Lakers",45.5],IND:["Pacers",43.5],ATL:["Hawks",43.5],ORL:["Magic",43.5],POR:["Trail Blazers",41.5],PHX:["Suns",39.5],CHA:["Hornets",38.5],UTA:["Jazz",37.5],GSW:["Warriors",37.5],WAS:["Wizards",34.5],DAL:["Mavericks",33.5],CHI:["Bulls",29.5],MEM:["Grizzlies",29.5],LAC:["Clippers",28.5],NOP:["Pelicans",28.5],MIL:["Bucks",25.5],BKN:["Nets",24.5],SAC:["Kings",20.5]};
@@ -90,4 +102,7 @@ fetch("standings.json",{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject(
 // league.json (optional, same folder) overrides the embedded lines and picks
 fetch("league.json",{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{const t={};for(const k in j.teams)t[k]=[j.teams[k].name,j.teams[k].line];T=t;ms=j.managers.map(m=>({n:m.name,nug:m.nuggets,picks:m.picks.map((p,i)=>({t:p.team,o:p.side==="over",ph:i<2?2:1}))}));render()}).catch(()=>{});
 render();
+// tabs: #projections shows the new view, anything else the original page
+function tab(){const p=location.hash==="#projections"?"projections":"standings";document.querySelectorAll(".tabs a").forEach(a=>a.hash==="#"+p?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));for(const v of["standings","projections"])$("#v-"+v).hidden=v!==p}
+onhashchange=tab;tab();
 </script></body></html>

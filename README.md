@@ -5,6 +5,9 @@
 - `standings.json` — written by the bot: W-L per team and the date each line was first settled
 - `scripts/update-standings.mjs` — fetches ESPN standings and rewrites `standings.json`
 - `.github/workflows/update-standings.yml` — runs the script every 3 hours and commits changes
+- `lines.json` — written by the bot once a day: current sportsbook win totals
+- `scripts/update-lines.mjs` — reads those totals through OpenRouter
+- `.github/workflows/update-projections.yml` — runs it daily; needs the `OPENROUTER_API_KEY` Actions secret
 
 ## Setup
 1. Push this folder to a GitHub repo.
